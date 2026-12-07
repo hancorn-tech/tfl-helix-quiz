@@ -253,6 +253,7 @@ body.bigboard .qz-qr{grid-column:2;grid-row:1}body.bigboard .qz-lbbox{grid-colum
 body.bigboard .qz-lb li{font-size:22px;padding:10px 12px}body.bigboard .qz-lb .rk{width:36px;height:36px;font-size:16px}body.bigboard .qz-lb .tm{font-size:16px}
 body.bigboard .qz-board h3{font-size:24px}body.bigboard .qz-qr svg{width:260px;height:260px}
 .qz-qrrow svg{flex:none}
+body.embedded>header,body.embedded .qz-qr{display:none}body.embedded .qz{padding-top:8px}
 </style>
 </head>
 <body>
@@ -401,6 +402,7 @@ function render(){const list=sorted();
 try{const n=localStorage.getItem("tflQuizNick");if(n)$("qzNick").value=n}catch(e){}
 $("qzLede").textContent=`Ten questions, drawn at random from a bank of ${BANK.length}, one per stop. No sign-in needed: pick an answer at each stop, then your score and time go on the TfL leaderboard.`;
 if(big)document.body.classList.add("bigboard");
+try{if(window.top!==window.self)document.body.classList.add("embedded")}catch(e){document.body.classList.add("embedded")}
 line();render();$("qzBoardNote").textContent="Loading the leaderboard…";load();
 setInterval(()=>{if(!document.hidden)load()},big?5000:12000);
 }
