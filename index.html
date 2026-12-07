@@ -254,6 +254,17 @@ body.bigboard .qz-lb li{font-size:22px;padding:10px 12px}body.bigboard .qz-lb .r
 body.bigboard .qz-board h3{font-size:24px}body.bigboard .qz-qr svg{width:260px;height:260px}
 .qz-qrrow svg{flex:none}
 body.embedded>header,body.embedded .qz-qr{display:none}body.embedded .qz{padding-top:8px}
+body.adminmode #qzStart,body.adminmode #qzQ,body.adminmode #qzEnd,body.adminmode #qzLine,body.adminmode .qz-main>h2,body.adminmode #qzLede,body.adminmode .qz-qr{display:none}
+.qz-adm h3{margin:0 0 12px}.qz-adm h4{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px;color:var(--soft)}
+.adm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.adm-link{display:inline-flex;align-items:center;text-decoration:none}
+.adm-state{font-weight:800;font-size:13px;padding:6px 10px;border-radius:99px;background:#e5f2ea;color:#00782a}.adm-state.off{background:#fdeceb;color:#dc241f}
+.adm-find{max-width:22em;margin-bottom:8px}
+table.adm-t{font-size:14px}table.adm-t td{padding:6px;vertical-align:middle}table.adm-t th{padding:8px 6px}
+table.adm-t input{min-height:36px;padding:4px 8px;font-size:14px;width:100%}table.adm-t .nmc{min-width:11em}table.adm-t .qz-num{width:4.6em}
+table.adm-t .tag{display:inline-block;font-size:11px;color:var(--soft)}table.adm-t tr.dirty td{background:var(--tint)}
+.adm-acts{display:flex;gap:6px;white-space:nowrap}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:700px){table.adm-t thead{display:table-header-group}table.adm-t tr{display:table-row;padding:0}table.adm-t td{display:table-cell;padding:6px}table.adm-t td::before{content:none}}
+body.adminmode .qz{grid-template-columns:minmax(0,1fr) minmax(0,280px)}table.adm-t td:nth-child(6){white-space:nowrap;font-size:13px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -295,6 +306,35 @@ body.embedded>header,body.embedded .qz-qr{display:none}body.embedded .qz{padding
    <ol class="qz-review" id="qzReview"></ol>
    <div class="qz-row"><button type="button" class="qz-go" id="qzAgain">Play again</button><a class="qz-link" href="https://claude.ai/artifact/8iBtCAu3ik8foyBvdh5kqU#bakerloo/knowledge-curator">Ride the routes to revise</a></div>
   </div>
+  <section class="qz-card qz-adm" id="qzAdm" hidden aria-labelledby="admTitle">
+   <p class="qz-kick">Host only</p>
+   <h3 id="admTitle">Quiz admin</h3>
+   <form id="admKeyForm" class="qz-row" autocomplete="on">
+    <input type="text" name="username" value="TfL quiz admin" autocomplete="username" hidden>
+    <input id="admKey" type="password" autocomplete="current-password" placeholder="Admin key from the Google Sheet" aria-label="Admin key" required>
+    <button type="submit" class="qz-go">Unlock</button>
+   </form>
+   <p class="qz-small" id="admKeyNote">Find the key in the Google Sheet: Quiz admin, then Show the admin key.</p>
+   <div id="admBody" hidden>
+    <div class="adm-bar">
+     <span class="adm-state" id="admState"></span>
+     <button type="button" class="qz-sec" id="admPause"></button>
+     <button type="button" class="qz-sec" id="admRefresh">Refresh</button>
+     <button type="button" class="qz-sec" id="admCsv">Download scores (CSV)</button>
+     <a class="qz-sec adm-link" id="admSheet" href="#" target="_blank" rel="noopener" hidden>Open the Google Sheet ↗</a>
+     <button type="button" class="qz-sec" id="admLock">Lock admin</button>
+    </div>
+    <h4 id="admCount">Players</h4>
+    <input id="admFind" type="search" placeholder="Find a player" aria-label="Find a player" class="adm-find">
+    <div class="scroll"><table class="adm-t"><thead><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th><th>Plays</th><th>Best run</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="admRows"></tbody></table></div>
+    <h4>Add a score</h4>
+    <form class="qz-row" id="admAdd"><input id="admAddNick" maxlength="32" placeholder="Name" required aria-label="Name"><input id="admAddScore" type="number" min="0" max="10" placeholder="Score" required aria-label="Score out of 10" class="qz-num"><input id="admAddTime" placeholder="m:ss" aria-label="Time, minutes and seconds (optional)" class="qz-num" inputmode="numeric" pattern="\d{1,2}:[0-5]\d"><button type="submit" class="qz-go">Add</button></form>
+    <h4>Reset</h4>
+    <div class="qz-row"><button type="button" class="qz-sec" id="admStats">Clear hardest-stops figures</button><button type="button" class="qz-danger" id="admReset">Reset leaderboard</button></div>
+    <div class="qz-confirm" id="admConfirm" hidden><p id="admConfirmText"></p><div class="qz-row"><button type="button" class="qz-danger" id="admYes"></button><button type="button" class="qz-sec" id="admNo">Cancel</button></div></div>
+   </div>
+   <p class="qz-small adm-msg" id="admMsg" role="status" aria-live="polite"></p>
+  </section>
  </div>
  <aside class="qz-side">
   <div class="qz-board qz-qr">
@@ -375,11 +415,11 @@ async function finish(){clearInterval(tick);const ms=Math.round(performance.now(
  const res=Object.fromEntries(run.map((x,k)=>[x.id,picks[k]===x.a?1:0]));
  await save(score,ms,res)}
 const API="";
-let pid="",myTag="",timer=0,failed=0;
+let pid="",myTag="",timer=0,failed=0,paused=false;
 try{pid=localStorage.getItem("tflQuizPid")||"";myTag=localStorage.getItem("tflQuizTag")||""}catch(e){}
 if(!/^[a-z0-9]{12,40}$/.test(pid)){const a=new Uint8Array(16);crypto.getRandomValues(a);pid=Array.from(a,x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");try{localStorage.setItem("tflQuizPid",pid)}catch(e){}}
 async function load(){if(!API){$("qzBoardNote").textContent="The leaderboard isn't connected yet.";return}
- try{const r=await fetch(API,{cache:"no-store"});const j=await r.json();if(!j||!j.ok)throw 0;rows=j.rows||[];failed=0;render()}
+ try{const r=await fetch(API,{cache:"no-store"});const j=await r.json();if(!j||!j.ok)throw 0;rows=j.rows||[];paused=!!j.paused;failed=0;render()}
  catch(e){failed++;if(!rows.length||failed>2)$("qzBoardNote").textContent="Can't reach the leaderboard right now. Trying again…"}}
 async function post(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
 async function save(score,ms,res){const out=$("qzSaved"),nick=$("qzNick").value.trim().slice(0,32);
@@ -388,13 +428,14 @@ async function save(score,ms,res){const out=$("qzSaved"),nick=$("qzNick").value.
  for(let t=0;t<3;t++){try{const j=await post(body);
    if(j&&j.ok){myTag=j.t||myTag;try{localStorage.setItem("tflQuizTag",myTag)}catch(e){}
     out.textContent=j.better?(j.first?"Saved to the leaderboard.":"New personal best. The leaderboard is updated."):`Saved your play. Your best is still ${j.best}/${N}.`;load();return}
+   if(j&&j.paused){out.textContent="Scoring is paused by the quiz host, so this score wasn't saved.";return}
    if(!(j&&(j.wait||j.busy)))break}catch(e){}
   await new Promise(r=>setTimeout(r,2500))}
  out.textContent="Your score didn't save. Check your connection and play again, or show this screen to the quiz host."}
 const sorted=()=>[...rows].sort((a,b)=>(b.score||0)-(a.score||0)||(a.ms||Infinity)-(b.ms||Infinity)||(a.at||0)-(b.at||0));
 const big=new URLSearchParams(location.search).has("board");
 function render(){const list=sorted();
- $("qzBoardNote").textContent=list.length?`${list.length} player${list.length===1?"":"s"}. Ties go to the faster time.`:"No scores yet. Be the first on the board.";
+ $("qzBoardNote").textContent=(paused?"Scoring is paused. ":"")+(list.length?`${list.length} player${list.length===1?"":"s"}. Ties go to the faster time.`:"No scores yet. Be the first on the board.");
  $("qzBoard").innerHTML=list.slice(0,big?15:20).map((r,k)=>`<li class="${myTag&&r.t===myTag&&!big?"me":""}"><span class="rk">${k+1}</span><span class="nm">${esc(r.nick||"Player")}</span><span class="sc">${esc(r.score)}/${N}</span><span class="tm">${r.ms?fmt(r.ms):"—"}</span></li>`).join("");
  const agg={};rows.forEach(r=>{for(const k in (r.seen||{})){const s=r.seen[k];if(!Array.isArray(s))continue;const a=agg[k]||[0,0];agg[k]=[a[0]+(+s[0]||0),a[1]+(+s[1]||0)]}});
  const st=Object.entries(agg).filter(([k,v])=>BYID[k]&&v[0]>0).map(([k,v])=>({k,n:v[0],p:Math.round(100*v[1]/v[0])})).sort((a,b)=>a.p-b.p||b.n-a.n).slice(0,5);
@@ -403,6 +444,51 @@ try{const n=localStorage.getItem("tflQuizNick");if(n)$("qzNick").value=n}catch(e
 $("qzLede").textContent=`Ten questions, drawn at random from a bank of ${BANK.length}, one per stop. No sign-in needed: pick an answer at each stop, then your score and time go on the TfL leaderboard.`;
 if(big)document.body.classList.add("bigboard");
 try{if(window.top!==window.self)document.body.classList.add("embedded")}catch(e){document.body.classList.add("embedded")}
+/* ---------- Admin (?admin): edits the Google Sheet with the admin key ---------- */
+const admOn=new URLSearchParams(location.search).has("admin");
+let akey="",arows=[],apaused=false,pendingRm="",confirmAct="";
+const amsg=t=>{$("admMsg").textContent=t};
+const tms=v=>{const m=/^\s*(\d{1,2}):([0-5]\d)\s*$/.exec(v||"");return m?(+m[1]*60+ +m[2])*1000:0};
+const ERR={key:"That admin key isn't right.",locked:"Too many wrong keys. Wait 10 minutes and try again.",busy:"The sheet is busy. Try again.",missing:"That player has gone, so the list is refreshed.",score:"Scores must be a whole number from 0 to 10."};
+function admLocked(){akey="";arows=[];try{sessionStorage.removeItem("tflQuizAdm")}catch(x){}$("admBody").hidden=true;$("admKeyForm").hidden=false;$("admKeyNote").hidden=false}
+async function adm(action,extra){if(!API){amsg("The leaderboard isn't connected yet.");return null}
+ let j;try{j=await post({admin:akey,action,...(extra||{})})}catch(e){amsg("Can't reach the Google Sheet. Check your connection and try again.");return null}
+ if(!j||!j.ok){const e=j&&j.error;if(e==="key"||e==="locked")admLocked();
+  amsg(ERR[e]||"That didn't work. Try again.");if(e==="missing")adm("list");return null}
+ arows=j.rows||[];apaused=!!j.paused;if(j.sheet&&/^https:\/\//.test(j.sheet)){$("admSheet").href=j.sheet;$("admSheet").hidden=false}
+ $("admKeyForm").hidden=true;$("admKeyNote").hidden=true;$("admBody").hidden=false;renderAdm();load();return j}
+function renderAdm(){const f=$("admFind").value.trim().toLowerCase(),list=[...arows].sort((a,b)=>(b.score||0)-(a.score||0)||(a.ms||Infinity)-(b.ms||Infinity)||(a.at||0)-(b.at||0));
+ $("admState").textContent=apaused?"Scoring paused":"Scoring on";$("admState").classList.toggle("off",apaused);$("admPause").textContent=apaused?"Resume scoring":"Pause scoring";
+ $("admCount").textContent=`Players (${list.length})`;
+ const shown=list.map((r,k)=>[r,k+1]).filter(([r])=>!f||String(r.nick).toLowerCase().includes(f));
+ $("admRows").innerHTML=shown.length?shown.map(([r,k])=>`<tr data-key="${esc(r.key)}"><td>${k}</td><td class="nmc"><input value="${esc(r.nick)}" maxlength="32" aria-label="Name for rank ${k}" class="an">${r.manual?'<span class="tag">Added by admin</span>':""}</td><td><input type="number" min="0" max="${N}" value="${esc(r.score)}" aria-label="Score for rank ${k}" class="qz-num as"></td><td><input value="${r.ms?fmt(r.ms):""}" placeholder="m:ss" aria-label="Time for rank ${k}" class="qz-num at" inputmode="numeric"></td><td>${esc(r.plays||0)}</td><td>${r.at?esc(new Date(r.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).replace(",","")):"—"}</td><td><span class="adm-acts"><button type="button" class="qz-mini sv">Save</button><button type="button" class="qz-mini rm">${pendingRm===r.key?"Confirm remove":"Remove"}</button></span></td></tr>`).join(""):`<tr><td colspan="7">${list.length?"No players match.":"No players yet."}</td></tr>`}
+$("admKeyForm").addEventListener("submit",async e=>{e.preventDefault();akey=$("admKey").value.trim();amsg("Checking the key…");if(await adm("list")){try{sessionStorage.setItem("tflQuizAdm",akey)}catch(x){}amsg("Unlocked.")}});
+$("admFind").addEventListener("input",renderAdm);
+$("admRows").addEventListener("input",e=>{const tr=e.target.closest("tr");if(tr)tr.classList.add("dirty")});
+$("admRows").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const tr=b.closest("tr"),key=tr.dataset.key;
+ if(b.classList.contains("rm")){if(pendingRm!==key){pendingRm=key;renderAdm();amsg("Select Confirm remove to delete this player.");return}
+  pendingRm="";b.disabled=true;if(await adm("remove",{key}))amsg("Player removed.");return}
+ const nick=tr.querySelector(".an").value.trim(),score=+tr.querySelector(".as").value,tv=tr.querySelector(".at").value.trim();
+ if(tv&&!tms(tv)){amsg("Write the time as minutes and seconds, for example 1:42.");return}
+ b.disabled=true;if(await adm("edit",{key,nick,score,ms:tms(tv)}))amsg(`Saved ${nick||"Player"}.`);else b.disabled=false});
+$("admAdd").addEventListener("submit",async e=>{e.preventDefault();const nick=$("admAddNick").value.trim(),tv=$("admAddTime").value.trim();
+ if(tv&&!tms(tv)){amsg("Write the time as minutes and seconds, for example 1:42.");return}
+ if(await adm("add",{nick,score:+$("admAddScore").value,ms:tms(tv)})){$("admAdd").reset();amsg(`Added ${nick}.`)}});
+$("admPause").addEventListener("click",async()=>{if(await adm(apaused?"resume":"pause"))amsg(apaused?"Scoring paused. Players can still play, but scores aren't saved.":"Scoring is back on.")});
+$("admRefresh").addEventListener("click",async()=>{if(await adm("list"))amsg("Up to date.")});
+$("admLock").addEventListener("click",()=>{admLocked();$("admKey").value="";amsg("Admin locked on this device.")});
+function ask2(act,text,yes){confirmAct=act;$("admConfirmText").textContent=text;$("admYes").textContent=yes;$("admConfirm").hidden=false;$("admNo").focus()}
+$("admStats").addEventListener("click",()=>ask2("clearStats","This clears the hardest-stops figures for everyone. Scores stay.","Clear the figures"));
+$("admReset").addEventListener("click",()=>arows.length?ask2("reset",`This deletes all ${arows.length} score${arows.length===1?"":"s"} and the hardest-stops figures. It can't be undone.`,"Delete all scores"):amsg("There are no scores to delete."));
+$("admNo").addEventListener("click",()=>{$("admConfirm").hidden=true;confirmAct=""});
+$("admYes").addEventListener("click",async()=>{const a=confirmAct;$("admConfirm").hidden=true;confirmAct="";if(await adm(a))amsg(a==="reset"?"Leaderboard reset.":"Hardest-stops figures cleared.")});
+$("admCsv").addEventListener("click",()=>{const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
+ const list=[...arows].sort((a,b)=>(b.score||0)-(a.score||0)||(a.ms||Infinity)-(b.ms||Infinity));
+ const csv=["Rank,Name,Score,Out of,Time (m:ss),Plays,Best run,Added by admin",...list.map((r,k)=>[k+1,q(r.nick),r.score??0,N,r.ms?fmt(r.ms):"",r.plays??0,r.at?q(new Date(r.at).toLocaleString("en-GB")):"",r.manual?"yes":""].join(","))].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="TfL_agent_quiz_scores.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);amsg("Scores downloaded.")});
+if(admOn){document.body.classList.add("adminmode");$("qzAdm").hidden=false;document.title="Quiz admin · TfL Helix Agent Quiz";
+ try{akey=sessionStorage.getItem("tflQuizAdm")||""}catch(e){}if(akey){$("admKeyForm").hidden=true;$("admKeyNote").hidden=true;amsg("Loading…");adm("list")}else $("admKey").focus()}
+
 line();render();$("qzBoardNote").textContent="Loading the leaderboard…";load();
 setInterval(()=>{if(!document.hidden)load()},big?5000:12000);
 }
