@@ -414,7 +414,7 @@ async function finish(){clearInterval(tick);const ms=Math.round(performance.now(
  $("qzReview").innerHTML=run.map((x,k)=>picks[k]===x.a?`<li>${esc(x.q)}</li>`:`<li class="x">${esc(x.q)} <b>Answer: ${esc(x.o[x.a])}</b></li>`).join("");
  const res=Object.fromEntries(run.map((x,k)=>[x.id,picks[k]===x.a?1:0]));
  await save(score,ms,res)}
-const API="";
+const API='https://script.google.com/macros/s/AKfycbw4QmwTNDq7PEUOTzz-e11bPPpcPyg1RzxsIeBPn4MbASqMZzWqnRoqQjSiT3AFohit/exec';
 let pid="",myTag="",timer=0,failed=0,paused=false;
 try{pid=localStorage.getItem("tflQuizPid")||"";myTag=localStorage.getItem("tflQuizTag")||""}catch(e){}
 if(!/^[a-z0-9]{12,40}$/.test(pid)){const a=new Uint8Array(16);crypto.getRandomValues(a);pid=Array.from(a,x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");try{localStorage.setItem("tflQuizPid",pid)}catch(e){}}
